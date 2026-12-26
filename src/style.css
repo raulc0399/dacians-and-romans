@@ -1,0 +1,121 @@
+@import '@fontsource/alegreya/latin-700.css';
+@import '@fontsource/alegreya/latin-ext-700.css';
+@import '@fontsource/nunito-sans/latin-700.css';
+@import '@fontsource/nunito-sans/latin-ext-700.css';
+
+:root {
+  font: 700 16px 'Nunito Sans', sans-serif;
+  --type: 'Alegreya', Georgia, serif;
+  --edge: clamp(14px, 2.15vmin, 32px);
+  --gold: linear-gradient(160deg, #fff5b4 0%, #fbcc70 22%, #b27526 49%, #ffd479 73%, #bc792c);
+  --cream: #fff3d4;
+  --ink: #09262b;
+  --bevel: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut),100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,var(--cut) 100%,0 calc(100% - var(--cut)),0 var(--cut));
+  --cut: 13px;
+  color: var(--cream);
+  background: #335742;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+* { box-sizing: border-box }
+body, main { margin: 0; width: 100%; height: 100dvh; overflow: hidden }
+main { position: relative; isolation:isolate }
+main:after { content:''; pointer-events:none; position:absolute; inset:0; background:linear-gradient(#111c2566,transparent 17%,transparent 80%,#161d2559); z-index:-1 }
+#board { position:absolute; inset:0; display:block; width:100%; height:100%; z-index:-2; touch-action:none; outline:none }
+#squares { position:absolute; inset:0; pointer-events:none }
+#squares button { position:absolute; width:1px; height:1px; padding:0; pointer-events:none; opacity:0 }
+[hidden] { display:none !important }
+.symbols { position:absolute; width:0; height:0; overflow:hidden }
+button { font:inherit; border:0; color:inherit; cursor:pointer; padding:0; background:none; touch-action:manipulation }
+button:focus-visible { outline:3px solid white; outline-offset:3px }
+button:disabled { cursor:default; filter:saturate(.6) brightness(.77) }
+button svg { width:1em; height:1em; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; fill:none }
+header,footer { position:absolute; display:flex; justify-content:space-between; align-items:center; left:max(var(--edge),env(safe-area-inset-left)); right:max(var(--edge),env(safe-area-inset-right)); pointer-events:none }
+header { top:max(var(--edge),env(safe-area-inset-top)); align-items:flex-start }
+footer { bottom:max(var(--edge),env(safe-area-inset-bottom)) }
+footer button { pointer-events:auto }
+.plaque {
+  --bg:linear-gradient(180deg,#1d494b,#0d3036 42%,#09242b 95%);
+  display:flex; align-items:center; justify-content:center;
+  isolation:isolate; position:relative; font:700 clamp(22px,3.8vmin,44px)/1 var(--type);
+  text-shadow:0 2px 2px #140d06; color:var(--cream);
+  filter:drop-shadow(0 2px 0 #4e2914) drop-shadow(0 4px 4px #150f1680);
+}
+.plaque:before,.plaque:after { content:''; position:absolute; inset:0; clip-path:var(--bevel); z-index:-1; background:var(--gold) }
+.plaque:after { inset:3px; --cut:11px; background:var(--bg); box-shadow:inset 0 0 0 2px #20150bb0, inset 0 0 0 3px #ffd28470, inset 0 7px 8px #fff2bd20, inset 0 -7px 9px #0f04043b }
+.army { position:relative; min-width:clamp(195px,26vmin,320px) }
+.army .plaque { padding:.3em .78em .3em .53em; gap:.41em; justify-content:flex-start }
+.army.right .plaque { flex-direction:row-reverse; text-align:right; --bg:linear-gradient(#842733,#631b29 60%,#421623); padding:.3em .53em .3em .78em }
+.army small { display:block; margin-top:.38em; line-height:1; text-transform:uppercase; color:#ffe0a2; font:700 clamp(10px,1.35vmin,16px)/1 'Nunito Sans', sans-serif; letter-spacing:.13em }
+.crest { height:1.72em; width:1.72em; color:#5f1c15; filter:drop-shadow(1px 2px 1px #35130eb5) }
+.army.active:after { content:''; position:absolute; left:calc(50% - 11px); bottom:-12px; width:22px; height:12px; background:linear-gradient(#fff5b7,#ffb331); clip-path:polygon(0 0,50% 100%,100% 0) }
+.army.active .plaque:before { background:linear-gradient(#fffdc3,#f9b438,#ffeeb1) }
+.army.active .plaque:after { inset:4px }
+.round { display:flex; align-items:center; gap:5px }
+.round svg { width:clamp(38px,5.6vw,95px); height:18px; filter:drop-shadow(0 2px 2px #251508) }
+.round svg:last-child { transform:scaleX(-1) }
+#turn { padding:.43em 1.05em; font-size:clamp(21px,3.3vmin,40px); min-width:4.7em }
+nav { display:flex; gap:clamp(5px,1vmin,16px) }
+.square { --cut:10px; height:clamp(46px,6.6vmin,80px); aspect-ratio:1; color:#ffe29d; font-size:clamp(23px,3.2vmin,40px) }
+.square:after { --cut:8px }
+.red { --bg:linear-gradient(#c93e35,#ac2023 42%,#7f1420 100%); gap:.4em; font-size:clamp(23px,3.35vmin,39px); height:clamp(50px,7.3vmin,88px); padding:0 1.05em; white-space:nowrap }
+.red svg { color:#ffe190; width:.9em }
+button.plaque { transition:transform .13s,filter .13s }
+button.plaque:disabled { opacity:.63 }
+@media(hover:hover) {
+  button.plaque:hover:enabled { transform:translateY(-2px); filter:brightness(1.14) drop-shadow(0 3px 4px #160e0977) }
+}
+button.plaque:active:enabled { transform:translateY(2px) }
+#message { position:absolute; left:50%; transform:translateX(-50%); text-align:center; font-size:clamp(14px,1.95vmin,24px); color:#fffae7; text-shadow:0 1px 2px #000; border:1px solid #f3d9a782; border-radius:2em; padding:.53em 1.32em; background:#0b211de0; box-shadow:0 2px 8px #0003; white-space:nowrap }
+#message:empty { display:none }
+dialog { background:radial-gradient(ellipse at 50% 0%,#1d4546,#0b282f 68%); color:var(--cream); padding:clamp(22px,4vmin,44px); border:2px solid #eabb6e; border-radius:18px; box-shadow:inset 0 0 0 4px #0e2226,inset 0 0 0 5px #ba935477,0 16px 70px #080f0cb8; width:min(440px,93vw); max-height:94dvh; scrollbar-color:#ca9e54 #113537 }
+dialog::backdrop { background:#041418aa; backdrop-filter:blur(5px) }
+.close { position:absolute; right:14px; top:14px; display:grid; place-items:center; width:36px; height:36px; font-size:23px; color:#ffdb91 }
+.eyebrow,legend { color:#e7bc74; text-transform:uppercase; font:700 12px 'Nunito Sans',sans-serif; letter-spacing:.14em }
+.eyebrow,h1,#result { text-align:center }
+h1 { font:700 38px/1.2 var(--type); margin:4px 0 24px }
+fieldset { border:0; padding:0; margin:0 0 19px; display:flex; gap:7px; min-width:0 }
+legend { padding:0; margin-bottom:7px }
+label { flex:1; position:relative }
+label span { border:1px solid #94b5af52; background:#021a21a3; color:#bcd3d2; min-height:46px; padding:6px; display:flex; gap:8px; align-items:center; justify-content:center; text-align:center; cursor:pointer; border-radius:8px; line-height:1.15 }
+input { position:absolute; opacity:0; width:1px; height:1px }
+input:checked+span { color:#ffe6ad; border-color:#efbb67; background:#c9a45622; box-shadow:inset 0 0 0 1px #f4cb8140 }
+input:focus-visible+span { outline:2px solid white }
+input[value="romani"]:checked+span { background:#7b2633 }
+input[value="daci"]:checked+span { background:#0c5659 }
+dialog .red { font-size:24px; height:55px; margin:25px auto 0; width:100% }
+dialog p { font-size:16px; line-height:1.42; color:#d5e5e3; margin:12px 0 }
+dialog b,.link { color:#ffda8b }
+#guide { width:min(530px,93vw) }
+.link { margin-top:16px; text-decoration:underline; text-underline-offset:4px }
+@media(max-width:750px),(max-height:490px) {
+  :root { --edge:10px; --cut:9px }
+  .plaque:after,.army.active .plaque:after { inset:2px; --cut:7px }
+  .army { min-width:0 }
+  .army .plaque,.army.right .plaque { font-size:clamp(17px,4.7vw,23px); padding:.37em .55em; gap:.32em }
+  .army small { font-size:9px; letter-spacing:.04em }
+  .army.active:after { width:16px; height:9px; left:calc(50% - 8px); bottom:-9px }
+  .round svg { display:none }
+  #turn { font-size:clamp(16px,4vw,20px); min-width:0; padding:.52em .7em }
+  #message { font-size:13px }
+  .square { height:42px; font-size:20px }
+  .red { font-size:21px; height:45px; padding:0 .9em }
+  .crest { height:1.55em; width:1.55em }
+}
+@media(max-width:610px) {
+  #message { bottom:calc(100% + 13px); max-width:94vw; white-space:normal; width:max-content }
+}
+@media(min-width:455px) and (max-width:610px) and (orientation:landscape) {
+  #message { bottom:auto; max-width:40vw; padding:.45em .7em; font-size:12px }
+}
+@media(max-width:355px) {
+  .army .plaque,.army.right .plaque { padding:.5em; font-size:16px }
+  .army .crest { width:1.2em; height:1.2em }
+}
+@media(max-height:470px) {
+  .square { height:36px }
+  .red { height:38px; font-size:19px }
+  .army .plaque,.army.right .plaque { font-size:18px }
+  .army small { font-size:8px }
+  #turn { font-size:17px }
+}

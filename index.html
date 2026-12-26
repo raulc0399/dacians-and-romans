@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#102e32">
+    <title>Straja Dunării · Dacii și romanii</title>
+    <link rel="icon" href="/src/scut.svg?inline" type="image/svg+xml">
+  </head>
+  <body>
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="gold" x2="0" y2="100%"><stop stop-color="#fff3ad"/><stop offset=".58" stop-color="#ffc656"/><stop offset="1" stop-color="#e79a2e"/></linearGradient>
+        <symbol id="wolf" viewBox="0 0 64 64">
+          <path fill="url(#gold)" fill-rule="evenodd" d="M2 32 17 20 7 22 22 13 16 3 33 11 41 5 41 14 47 19 62 22 58 31 54 34 52 28 42 27 38 31 46 36 58 35 51 41 39 40 33 37 37 46 46 54 31 50 32 61 20 49 16 57 13 44 5 50 9 36 1 43 12 28ZM31 17 42 20 37 23 34 22ZM20 22 8 34 24 26ZM28 30 18 42 26 38 31 46ZM53 23 58 24 56 26Z"/>
+        </symbol>
+        <symbol id="eagle" viewBox="0 0 64 64">
+          <path fill="url(#gold)" d="m2 8 9 5 17 4-2 6-14-4-7-5zm60 0-3 6-7 5-14 4-2-6 17-4zM4 18l9 5 13 3-4 5-12-5zm56 0-6 8-12 5-4-5 13-3zM10 30l11 4-4 5zm44 0-7 9-4-5zM22 14l3-5 11 1 2 6-1 9 6 8-4 6-4-5 3 10-6 10-6-10 3-10-4 5-4-6 7-8 2-11z"/>
+          <path fill="currentColor" d="M28 11h6l-2 2z"/>
+          <path fill="url(#gold)" d="M4 34q7 2 9 11L5 41zm7 12q9-1 13 7l-9-1zm49-12q-7 2-9 11l8-4zm-7 12q-9-1-13 7l9-1zM20 55l12 1 12-1-6 5-6-1-6 1z"/>
+        </symbol>
+        <symbol id="swords" viewBox="0 0 24 24"><path d="m3 3 4 1 12 13-2 2L4 7zM14 20l6-6m-2 4 3 3M5 14l5 6m-4-2-3 3m4-4 3-3m4-5 4-5 3-1-1 4-4 4"/></symbol>
+        <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C8 3 5 3 2 4v15c3-1 6-1 10 1 4-2 7-2 10-1V4c-3-1-6-1-10 2v14M5 8l4 1m-4 3 4 1m7-8v7l1.5-1.6L19 12V4"/></symbol>
+        <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+        <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+        <symbol id="undo" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h10q8 0 8 9" stroke-width="2.6"/></symbol>
+        <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+        <symbol id="ornament" viewBox="0 0 80 14"><path fill="url(#gold)" d="m0 7 53-2 5 2-5 2zm58 0 7-6 7 6-7 6zm14 0 4-3 4 3-4 3z"/></symbol>
+      </defs>
+    </svg>
+    <main>
+      <canvas id="board" tabindex="0" aria-label="Câmp de luptă. Folosește săgețile, apoi Enter pentru a selecta sau muta."></canvas>
+      <div id="squares" aria-label="Căsuțe de joc"></div>
+      <header>
+        <div class="army left" id="daci">
+          <div class="plaque"><svg class="crest"><use href="#wolf"/></svg><div>Dacii<small id="daci-name">Tu</small></div></div>
+        </div>
+        <div class="round">
+          <svg><use href="#ornament"/></svg><div class="plaque" id="turn">Tura 1</div><svg><use href="#ornament"/></svg>
+        </div>
+        <div class="army right" id="romani">
+          <div class="plaque"><svg class="crest"><use href="#eagle"/></svg><div>Romanii<small id="romani-name">Calculator</small></div></div>
+        </div>
+      </header>
+      <footer>
+        <nav>
+          <button class="plaque square" id="rules" aria-label="Reguli" title="Reguli"><svg><use href="#book"/></svg></button>
+          <button class="plaque square" id="sound" aria-label="Sunet" aria-pressed="true" title="Oprește sunetul"><svg><use href="#speaker"/></svg></button>
+          <button class="plaque square" id="undo-move" aria-label="Anulează mutarea" title="Anulează mutarea" disabled><svg><use href="#undo"/></svg></button>
+        </nav>
+        <div id="message" aria-live="polite"></div>
+        <button class="plaque red" id="new"><svg><use href="#swords"/></svg>Joc nou</button>
+      </footer>
+    </main>
+    <dialog id="settings" aria-labelledby="settings-heading">
+      <button class="close" aria-label="Închide"><svg><use href="#close"/></svg></button>
+      <div class="eyebrow">Straja Dunării</div><h1 id="settings-heading">Joc nou</h1>
+      <form id="setup">
+        <fieldset><legend>Mod de joc</legend>
+          <label><input type="radio" name="mode" value="solo" checked><span>Cu calculatorul</span></label>
+          <label><input type="radio" name="mode" value="local"><span>Doi jucători</span></label>
+        </fieldset>
+        <fieldset id="side"><legend>Alege armata</legend>
+          <label><input type="radio" name="side" value="daci" checked><span><svg class="crest"><use href="#wolf"/></svg>Dacii</span></label>
+          <label><input type="radio" name="side" value="romani"><span><svg class="crest"><use href="#eagle"/></svg>Romanii</span></label>
+        </fieldset>
+        <fieldset id="difficulty"><legend>Dificultate</legend>
+          <label><input type="radio" name="level" value="easy"><span>Ușor</span></label>
+          <label><input type="radio" name="level" value="normal" checked><span>Mediu</span></label>
+          <label><input type="radio" name="level" value="hard"><span>Greu</span></label>
+        </fieldset>
+        <p id="local-info" hidden>Jucați pe același dispozitiv. Dacii mută primii.</p>
+        <button type="submit" class="plaque red"><svg><use href="#swords"/></svg>Începe jocul</button>
+      </form>
+    </dialog>
+    <dialog id="guide" aria-labelledby="guide-heading">
+      <button class="close" aria-label="Închide"><svg><use href="#close"/></svg></button>
+      <div class="eyebrow">Straja Dunării</div><h1 id="guide-heading">Reguli</h1>
+      <p><b>Obiectiv.</b> Ocupă steagul advers sau capturează comandantul inamic. Dacii mută primii.</p>
+      <p><b>Mutarea.</b> Alege o piesă și apoi o căsuță luminată. Ai o singură mutare pe tură. Treci Dunărea pe pod sau pe pietre.</p>
+      <p><b>Soldatul</b> se mișcă o căsuță pe orizontală sau verticală. Poate înainta două căsuțe în linie dreaptă dacă ambele sunt libere.</p>
+      <p><b>Comandantul</b> se mișcă o căsuță în orice direcție, inclusiv în diagonală. Poate schimba locul cu un soldat aliat vecin.</p>
+      <p><b>Capturarea.</b> Mută piesa pe căsuța roșie ocupată de adversar. Poți captura doar de la o căsuță distanță.</p>
+      <p><b>Remiză.</b> Aceeași poziție apare de trei ori cu aceeași armată la mutare, se ating 100 de mutări sau nu mai există mutări legale.</p>
+      <button class="plaque red dismiss">Am înțeles</button>
+    </dialog>
+    <dialog id="result" aria-labelledby="outcome">
+      <button class="close" aria-label="Închide"><svg><use href="#close"/></svg></button>
+      <div class="eyebrow">Straja Dunării</div><h1 id="outcome"></h1>
+      <p id="reason"></p>
+      <button class="plaque red" id="again">Joacă din nou</button>
+      <button class="link" id="change">Schimbă opțiunile</button>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
