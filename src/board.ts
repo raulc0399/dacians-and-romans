@@ -114,12 +114,14 @@ export function createBoard(canvas: HTMLCanvasElement) {
 
   const figures = new Map<string, THREE.Group>()
   const shadow = contactShadow()
-  for (const piece of initialState().pieces) {
-    const figure = createUnit(piece.side, piece.commander)
+  const units = initialState().pieces.map((piece, index) => {
+    const unit = createUnit(piece.side, piece.commander, index)
+    const { figure } = unit
     figure.add(shadow.clone())
     figures.set(piece.id, figure)
     field.add(figure)
-  }
+    return unit
+  })
 
   const ring = new THREE.Group()
   for (const [inner, outer, color, opacity] of [[.38,.55,0xffac00,.44],[.423,.475,0xffd600,1],[.435,.46,0xfffee1,1]]) {
@@ -139,6 +141,10 @@ export function createBoard(canvas: HTMLCanvasElement) {
   let dirty = true
   let movement: ((now: number) => void) | null = null
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+  reduced.addEventListener('change', () => {
+    renderer.shadowMap.needsUpdate = true
+    dirty = true
+  })
 
   function resize() {
     const w = canvas.clientWidth
@@ -281,12 +287,18 @@ export function createBoard(canvas: HTMLCanvasElement) {
     }
     lastFrame = now
     dirty = false
-    updateTerrain(now / 1000)
-    ring.scale.setScalar(1 + .026 * Math.sin(now / 320))
-    if (movement) {
-      renderer.shadowMap.needsUpdate = true
-      movement(now)
+    const seconds = reduced.matches ? null : now / 1000
+    updateTerrain(seconds ?? 0)
+    ring.scale.setScalar(1 + .026 * Math.sin((seconds ?? 0) / .32))
+    for (const unit of units) {
+      if (unit.figure.visible) {
+        unit.updateIdle(seconds)
+      }
     }
+    if (movement || !reduced.matches) {
+      renderer.shadowMap.needsUpdate = true
+    }
+    movement?.(now)
     renderer.render(scene, camera)
   })
 

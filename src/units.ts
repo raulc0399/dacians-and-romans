@@ -22,6 +22,8 @@ const pine = 0x005058
 
 const material = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72 })
 const models = new Map<string, THREE.BufferGeometry>()
+const waist = 0.415
+const elbows: [Point, Point] = [[-0.318, 0.465, 0.018], [0.318, 0.465, 0.018]]
 
 function group(parent: THREE.Group, at: Point, rotation: Point = [0, 0, 0]) {
   const part = new THREE.Group()
@@ -207,11 +209,11 @@ function cloak(body: THREE.Group, dacian: boolean, commander: boolean) {
   gem(body, gold, [-0.155, 0.636, 0.151], [0.05, 0.05, 0.027])
 }
 
-function outfit(body: THREE.Group, dacian: boolean, commander: boolean) {
+function outfit(legs: THREE.Group, body: THREE.Group, arms: THREE.Group[], dacian: boolean, commander: boolean) {
   const cloth = dacian ? pine : wine
   const trim = commander ? gold : bronze
   for (const sign of [-1, 1]) {
-    const foot = group(body, [sign * 0.153, 0, sign * 0.084], [0, sign * 0.25, 0])
+    const foot = group(legs, [sign * 0.153, 0, sign * 0.084], [0, sign * 0.25, 0])
     rod(foot, dacian ? 0x75503a : skin, [0, 0.109, 0], [-sign * 0.061, 0.372, 0], 0.071, 0.093)
     band(foot, leather, [0, 0.106, 0], 0.088, 0.079, 0.134)
     band(foot, hide, [0, 0.173, 0], 0.092, 0.092, 0.044)
@@ -219,25 +221,27 @@ function outfit(body: THREE.Group, dacian: boolean, commander: boolean) {
     band(foot, ink, [0, 0.015, 0.04], 0.106, 0.106, 0.03, 1.51)
 
     const wrist: Point = [sign * 0.321, 0.447, 0.247]
-    const elbow: Point = [sign * 0.318, 0.465, 0.018]
+    const index = sign < 0 ? 0 : 1
+    const elbow = elbows[index]
+    const arm = arms[index]
     rod(body, skin, [sign * 0.21, 0.643, 0], elbow, 0.091, 0.064)
-    rod(body, skin, elbow, wrist, 0.074, 0.064)
-    gem(body, skin, wrist, [0.084, 0.084, 0.084])
-    rod(body, leather, [sign * 0.32, 0.459, 0.109], [sign * 0.32, 0.455, 0.188], 0.079)
-    rod(body, trim, [sign * 0.32, 0.455, 0.155], [sign * 0.32, 0.455, 0.175], 0.081)
+    rod(arm, skin, elbow, wrist, 0.074, 0.064)
+    gem(arm, skin, wrist, [0.084, 0.084, 0.084])
+    rod(arm, leather, [sign * 0.32, 0.459, 0.109], [sign * 0.32, 0.455, 0.188], 0.079)
+    rod(arm, trim, [sign * 0.32, 0.455, 0.155], [sign * 0.32, 0.455, 0.175], 0.081)
     gem(body, dacian ? teal : iron, [sign * 0.231, 0.603, 0], [0.125, 0.106, 0.132])
     if (!dacian) {
       band(body, commander ? gold : steel, [sign * 0.235, 0.582, 0], 0.113, 0.124, 0.032)
     }
   }
-  band(body, cloth, [0, 0.34, 0], 0.195, 0.266, 0.161, 0.83)
-  band(body, trim, [0, 0.285, 0], 0.263, 0.268, 0.019, 0.83)
+  band(legs, cloth, [0, 0.34, 0], 0.195, 0.266, 0.161, 0.83)
+  band(legs, trim, [0, 0.285, 0], 0.263, 0.268, 0.019, 0.83)
   band(body, dacian ? teal : iron, [0, 0.537, 0], 0.263, 0.192, 0.266, 0.8)
   if (dacian) {
     box(body, hide, [0, 0.548, 0.168], [0.058, 0.379, 0.03], 0.929)
   } else {
     for (const i of [-1, 0, 1]) {
-      const tab = group(body, [i * 0.053, 0.391, 0.183], [-0.16, 0, i * 0.065])
+      const tab = group(legs, [i * 0.053, 0.391, 0.183], [-0.16, 0, i * 0.065])
       box(tab, hide, [0, -0.071, 0], [0.042, 0.142, 0.02])
       box(tab, gold, [0, -0.122, 0.012], [0.027, 0.026, 0.007])
     }
@@ -247,19 +251,20 @@ function outfit(body: THREE.Group, dacian: boolean, commander: boolean) {
       band(body, commander ? gold : iron, [0, y - 0.026, 0], radius + 0.014, radius + 0.012, 0.011, 0.827)
     }
   }
-  band(body, leather, [0, 0.415, 0], 0.223, 0.217, 0.074, 0.85)
-  box(body, gold, [0, 0.415, 0.182], [0.097, 0.072, 0.022])
-  box(body, hide, [0, 0.415, 0.198], [0.052, 0.036, 0.011])
+  band(legs, leather, [0, waist, 0], 0.223, 0.217, 0.074, 0.85)
+  box(legs, gold, [0, waist, 0.182], [0.097, 0.072, 0.022])
+  box(legs, hide, [0, waist, 0.198], [0.052, 0.036, 0.011])
   cloak(body, dacian, commander)
 }
 
 // Bake each pose once so every animated miniature needs just one draw call.
-function bake(root: THREE.Group) {
-  root.updateMatrixWorld()
+function bake(parts: THREE.Group[]) {
   const positions: number[] = []
   const colors: number[] = []
+  const joints: number[] = []
+  const weights: number[] = []
   const p = new THREE.Vector3()
-  root.traverse(part => {
+  function append(part: THREE.Object3D, joint: number) {
     if (!(part instanceof THREE.Mesh)) { return }
     const geo = part.geometry
     const vertices = geo.getAttribute('position')
@@ -269,43 +274,87 @@ function bake(root: THREE.Group) {
       p.fromBufferAttribute(vertices, geo.index ? geo.index.getX(i) : i).applyMatrix4(part.matrixWorld)
       positions.push(p.x, p.y, p.z)
       colors.push(tint.r, tint.g, tint.b)
+      // One rigid joint per vertex keeps the armor and weapons solid.
+      joints.push(joint, 0, 0, 0)
+      weights.push(1, 0, 0, 0)
     }
     geo.dispose()
+  }
+  parts.forEach((root, joint) => {
+    root.updateMatrixWorld()
+    root.traverse(part => append(part, joint))
   })
 
   const result = new THREE.BufferGeometry()
   result.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
   result.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
+  result.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(joints, 4))
+  result.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weights, 4))
   result.computeVertexNormals()
   return result
 }
 
 function buildUnit(dacian: boolean, commander: boolean) {
+  const legs = new THREE.Group()
   const body = new THREE.Group()
-  body.rotation.y = dacian ? 0.4 : -0.37
-  outfit(body, dacian, commander)
-  const head = group(body, [0, 0.897, 0.032], [-0.386, dacian ? 0.254 : -0.312, 0])
+  const arms = [new THREE.Group(), new THREE.Group()]
+  outfit(legs, body, arms, dacian, commander)
+  const head = new THREE.Group()
+  head.position.set(0, 0.897, 0.032)
+  head.rotation.set(-0.386, dacian ? 0.254 : -0.312, 0, 'YXZ')
   face(head, dacian)
   if (dacian) {
     cap(head, commander)
   } else {
     helmet(head, commander)
   }
-  shield(body, dacian)
-  weapon(body, dacian, commander)
-  if (commander && dacian) { body.scale.setScalar(1.09) }
-  return bake(body)
+  shield(arms[1], dacian)
+  weapon(arms[0], dacian, commander)
+  return bake([legs, body, head, ...arms])
 }
 
-export function createUnit(side: Side, commander: boolean): THREE.Group {
+export function createUnit(side: Side, commander: boolean, index: number) {
   const key = side + (commander ? '-commander' : '')
   let model = models.get(key)
   if (!model) {
     model = buildUnit(side === 'daci', commander)
     models.set(key, model)
   }
-  const mesh = new THREE.Mesh(model, material)
+  const mesh = new THREE.SkinnedMesh(model, material)
+  const legs = new THREE.Bone()
+  const torso = new THREE.Bone()
+  const neck = new THREE.Bone()
+  const arms = elbows.map(([x, y, z]) => {
+    const arm = new THREE.Bone()
+    arm.position.set(x, y - waist, z)
+    return arm
+  })
+  torso.position.y = waist
+  neck.position.set(0, 0.69 - waist, 0.032)
+  mesh.add(legs)
+  legs.add(torso)
+  torso.add(neck, ...arms)
+  mesh.bind(new THREE.Skeleton([legs, torso, neck, ...arms]))
+  mesh.rotation.y = side === 'daci' ? 0.4 : -0.37
+  if (commander && side === 'daci') { mesh.scale.setScalar(1.09) }
   mesh.castShadow = true
   mesh.receiveShadow = true
-  return new THREE.Group().add(mesh)
+
+  const speed = 1 + 0.105 * Math.sin(index * 2.4)
+  const phase = index * 2.3
+  function updateIdle(seconds: number | null) {
+    const t = seconds === null ? 0 : seconds * speed + phase
+    const breath = Math.sin(t * 1.94)
+    const shift = Math.sin(t * 0.82)
+    // Narrow peaks leave a pause between glances and changes of grip.
+    const glance = Math.sin(t * 0.56) ** 11
+    const lift = Math.max(0, Math.sin(t * 0.97)) ** 6
+    const brace = Math.max(0, Math.sin(t * 0.73)) ** 8
+    torso.position.y = waist + 0.014 * breath
+    torso.rotation.set(-0.024 * breath, 0.045 * shift, 0.047 * shift)
+    neck.rotation.set(0.018 * breath - 0.04 * glance, 0.26 * glance, -0.032 * shift)
+    arms[0].rotation.set(-0.16 * lift + 0.04 * breath, 0, 0.055 * Math.sin(t * 1.29))
+    arms[1].rotation.set(-0.19 * brace + 0.025 * breath, -0.09 * brace, 0)
+  }
+  return { figure: new THREE.Group().add(mesh), updateIdle }
 }
