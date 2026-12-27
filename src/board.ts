@@ -1,10 +1,15 @@
 import * as THREE from 'three'
 import { createTerrain, updateTerrain } from './terrain'
 import { createUnit } from './units'
-import { initialState, isWalkable, LAST_X, LAST_Z, RIVER_X as centerX, STANDARD_Z as centerZ, type Move, type State, type Side } from './game/rules'
+import { coordinate, initialState, isWalkable, isGate, LAST_X, LAST_Z, type Move, type State, type Side } from './game/rules'
 
 export type Cell = Pick<Move, 'x' | 'z'>
+const centerX = LAST_X / 2
+const centerZ = LAST_Z / 2
 const floor = 0.035
+const troopSize = .848
+const prisonerSize = .566
+const stepDuration = 395
 
 function tileFrame(size: number, width: number) {
   const shape = new THREE.Shape()
@@ -31,48 +36,66 @@ function target(color: number, opacity: number) {
 
 function createGrid() {
   const grid = new THREE.Group()
-  const frame = tileFrame(1, .011)
-  const gold = new THREE.MeshBasicMaterial({ color: 0xffeda0, transparent: true, opacity: .65, depthWrite: false })
+  const frame = tileFrame(1, .013)
+  const gold = new THREE.MeshBasicMaterial({ color: 0xffeda0, transparent: true, opacity: .73, depthWrite: false })
+  const gate = new THREE.Mesh(tileFrame(.861, .052), new THREE.MeshBasicMaterial({ color: 0xffdd3e }))
   for (let x = 0; x <= LAST_X; x++) {
     for (let z = 0; z <= LAST_Z; z++) {
-      if (isWalkable(x, z)) {
-        const cell = new THREE.Mesh(frame, gold)
-        cell.position.set(x - centerX, floor, z - centerZ)
-        grid.add(cell)
+      if (!isWalkable(x, z)) {
+        continue
       }
+      const cell = new THREE.Mesh(frame, gold)
+      cell.position.set(x - centerX, floor, centerZ - z)
+      if (isGate('daci', x, z) || isGate('romani', x, z)) {
+        cell.add(gate.clone())
+      }
+      grid.add(cell)
     }
   }
   return grid
 }
 
-function standard(side: Side) {
-  const group = new THREE.Group()
-  const bronze = new THREE.MeshStandardMaterial({ color: 0xffba39, roughness: .4 })
-  const team = new THREE.MeshStandardMaterial({ color: side === 'daci' ? 0x00676e : 0xb01622 })
-  const sign = side === 'daci' ? -1 : 1
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(.022, .035, 1.15, 8), bronze)
-  post.position.y = .575
-  const tip = new THREE.Mesh(new THREE.OctahedronGeometry(.075), bronze)
-  tip.scale.y = 1.6
-  tip.position.y = 1.17
-  const flag = new THREE.Mesh(new THREE.BoxGeometry(.47, .32, .045), team)
-  flag.position.set(.235, .91, 0)
-  const diamond = new THREE.Mesh(new THREE.BoxGeometry(.134, .134, .055), bronze)
-  diamond.position.copy(flag.position)
-  diamond.rotation.z = Math.PI / 4
-  const pole = new THREE.Group().add(post, tip, flag, diamond)
-  pole.position.set(sign * .26, 0, -.22)
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(.36, .42, .082, 8), bronze)
-  base.position.y = .023
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, .02, 8), team)
-  top.position.y = .064
-  const seal = new THREE.Mesh(new THREE.OctahedronGeometry(.15), bronze)
-  seal.scale.y = .3
-  seal.position.y = .08
-  group.add(pole, base, top, seal)
-  group.position.x = sign * centerX
-  group.traverse(child => { child.castShadow = true })
-  return { group, pole, sign }
+function routeBadge(side: Side, file: number) {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 128
+  const context = canvas.getContext('2d')!
+  for (const [radius, color] of [[63, '#55351c'], [60, '#ffe18a'], [54, side === 'daci' ? '#00656c' : '#9a192b']] as const) {
+    context.fillStyle = color
+    context.beginPath()
+    context.arc(64, 64, radius, 0, Math.PI * 2)
+    context.fill()
+  }
+  const letter = coordinate({ x: 0, z: file })[0]
+  context.font = 'bold 98px Georgia, serif'
+  context.textAlign = 'center'
+  context.fillStyle = '#fff5ce'
+  context.fillText(letter, 64, 64 + context.measureText(letter).actualBoundingBoxAscent / 2)
+  const map = new THREE.CanvasTexture(canvas)
+  map.colorSpace = THREE.SRGBColorSpace
+  const badge = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthWrite: false, depthTest: false }))
+  badge.scale.setScalar(.66)
+  badge.position.set(0, .135, file === 0 ? 2.46 : -2.46)
+  badge.visible = false
+  return { badge, file, side }
+}
+
+type Position = { cell: Cell; prisoner: boolean }
+
+function positions(state: State) {
+  const result = new Map<string, Position>()
+  for (const piece of state.pieces) {
+    result.set(piece.id, { cell: piece, prisoner: false })
+  }
+  // Captured soldiers stand in the opposite army's enclosure.
+  const next = { daci: 0, romani: 0 }
+  for (const prisoner of state.prisoners) {
+    const sign = prisoner.side === 'daci' ? 1 : -1
+    const index = next[prisoner.side]++
+    const x = centerX + sign * (3.53 + (index % 3) * .738 + (index >= 3 ? .37 : 0))
+    const z = centerZ - sign * (index >= 3 ? 3.92 : 3.143)
+    result.set(prisoner.id, { cell: { x, z }, prisoner: true })
+  }
+  return result
 }
 
 function contactShadow() {
@@ -101,16 +124,16 @@ export function createBoard(canvas: HTMLCanvasElement) {
   const sun = new THREE.DirectionalLight(0xffefcf, 2.38)
   const rim = new THREE.DirectionalLight(0xfff0cc, .68)
   rim.position.set(2, 1, -5)
-  sun.position.set(-5, 9, 4)
+  sun.position.set(-7, 12.6, 5.6)
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
-  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: .5, far: 26 })
+  Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: .5, far: 31 })
   sun.shadow.normalBias = .018
   sun.shadow.bias = -.00025
   sun.shadow.radius = 2
   scene.add(sky, sun, rim)
-  const standards = [standard('daci'), standard('romani')]
-  field.add(createTerrain(), createGrid(), ...standards.map(s => s.group))
+  const routes = [0, LAST_Z].flatMap(file => [routeBadge('daci', file), routeBadge('romani', file)])
+  field.add(createTerrain(), createGrid(), ...routes.map(route => route.badge))
 
   const figures = new Map<string, THREE.Group>()
   const shadow = contactShadow()
@@ -138,6 +161,8 @@ export function createBoard(canvas: HTMLCanvasElement) {
   pointer.visible = previous.visible = false
   field.add(ring, highlights, pointer, previous)
   let portrait = false
+  let side: Side = 'daci'
+  let active: THREE.Group[] = []
   let dirty = true
   let movement: ((now: number) => void) | null = null
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -151,21 +176,23 @@ export function createBoard(canvas: HTMLCanvasElement) {
     const h = canvas.clientHeight
     const ratio = w / h
     portrait = ratio < .91
-    field.rotation.y = portrait ? Math.PI / 2 : 0
-    for (const { pole, sign } of standards) {
-      pole.rotation.y = portrait ? Math.PI / 2 : sign < 0 ? -.3 : Math.PI + .3
-    }
+    field.rotation.y = (portrait ? Math.PI / 2 : 0) + (side === 'romani' ? Math.PI : 0)
     for (const figure of figures.values()) {
-      figure.rotation.y = -field.rotation.y
-      figure.scale.setScalar(portrait ? .9 : 1)
+      figure.rotation.set(portrait ? -.12 : 0, -field.rotation.y, 0, 'YXZ')
+      figure.scale.x = (side === 'romani' ? -1 : 1) * figure.scale.y
     }
 
-    const elevation = THREE.MathUtils.degToRad(portrait ? 56 : Math.max(35, 41 - (ratio - 1.7) * 13))
-    // Narrow phones stack the move hint above the buttons.
-    const stacked = portrait && w <= 610 && h < 755
-    const height = portrait ? Math.max(stacked ? 12.9 : 10.9, 6.4 / ratio) : Math.max(5.85, 11.1 / ratio)
-    const offset = stacked ? .12 : portrait ? -.42 : -.34
-    const distance = portrait ? 36 : 22
+    const elevation = THREE.MathUtils.degToRad(portrait ? 57 : THREE.MathUtils.clamp(49 - (ratio - 1.6) * 18, 44, 56))
+    const distance = portrait ? 54 : 39
+    // Allow room for the HUD and for the heads of pieces on the back rank.
+    const short = h <= 490 || w <= 750
+    const top = short ? 67 : Math.max(100, h * .133)
+    const bottom = portrait && w <= 610 ? 107 : short ? 57 : Math.max(85, h * .115)
+    const available = Math.max(.54, 1 - (top + bottom) / h)
+    const depth = portrait ? LAST_X + 1 : LAST_Z + 1
+    const width = portrait ? 9.91 : 15.92
+    const height = Math.max((depth * Math.sin(elevation) + .64) / available, width / ratio)
+    const offset = (bottom - top) / h * height * .5 / Math.sin(elevation) + (portrait ? .175 : .105)
     camera.position.set(0, distance * Math.sin(elevation), distance * Math.cos(elevation) + offset)
     camera.lookAt(0, 0, offset)
     camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(height / (2 * distance)))
@@ -181,20 +208,38 @@ export function createBoard(canvas: HTMLCanvasElement) {
   window.addEventListener('resize', resize)
   resize()
 
+  function setSide(player: Side) {
+    side = player
+    resize()
+  }
+
   function place(group: THREE.Object3D, cell: Cell, y = floor + .01) {
-    group.position.set(cell.x - centerX, y, cell.z - centerZ)
+    group.position.set(cell.x - centerX, y, centerZ - cell.z)
+  }
+
+  function scale(figure: THREE.Group, size: number) {
+    figure.scale.set(side === 'romani' ? -size : size, size, size)
   }
 
   function show(state: State, selected: string | null, moves: Move[], last?: Cell) {
     // A restart replaces the in-flight animation with a fresh position.
     movement = null
     renderer.shadowMap.needsUpdate = true
+    for (const route of routes) {
+      const owner = state.raceFile === route.file ? 'daci' : 'romani'
+      route.badge.visible = state.variant === 'race' && owner === route.side
+    }
+    const layout = positions(state)
+    active = []
     for (const [id, figure] of figures) {
-      const piece = state.pieces.find(p => p.id === id)
-      figure.visible = !!piece
-      figure.scale.setScalar(portrait ? .9 : 1)
-      if (piece) {
-        place(figure, piece, 0)
+      const position = layout.get(id)
+      figure.visible = !!position
+      if (position) {
+        scale(figure, position.prisoner ? prisonerSize : troopSize)
+        place(figure, position.cell, position.prisoner ? .014 : .016)
+        if (!position.prisoner) {
+          active.push(figure)
+        }
       }
     }
     const unit = state.pieces.find(p => p.id === selected)
@@ -207,7 +252,14 @@ export function createBoard(canvas: HTMLCanvasElement) {
       place(previous, last)
     }
     highlights.clear()
+    const destinations = new Set<number>()
     for (const move of moves) {
+      // Several cohorts can attack the same square.
+      const cell = move.x + move.z * (LAST_X + 1)
+      if (destinations.has(cell)) {
+        continue
+      }
+      destinations.add(cell)
       const other = state.pieces.find(p => p.x === move.x && p.z === move.z)
       const marker = (!other ? types.move : other.side === state.turn ? types.swap : types.attack).clone()
       place(marker, move, .09)
@@ -221,18 +273,18 @@ export function createBoard(canvas: HTMLCanvasElement) {
   function pick(clientX: number, clientY: number, moves: Move[]): Cell | null {
     const ndc = new THREE.Vector2(clientX / canvas.clientWidth * 2 - 1, 1 - clientY / canvas.clientHeight * 2)
     ray.setFromCamera(ndc, camera)
-    const visible = [...figures.values()].filter(unit => unit.visible)
-    const hit = ray.intersectObjects(visible).find(entry => entry.object instanceof THREE.Mesh && entry.object.geometry !== shadow.geometry)
+    const hit = ray.intersectObjects(active).find(entry => entry.object instanceof THREE.Mesh && entry.object.geometry !== shadow.geometry)
     const point = field.worldToLocal(ray.ray.intersectPlane(ground, new THREE.Vector3())!)
     const x = Math.round(point.x + centerX)
-    const z = Math.round(point.z + centerZ)
+    const z = Math.round(centerZ - point.z)
     if (hit) {
       const figure = hit.object.parent!
       // Keep the square behind a tall helmet reachable on crowded ranks.
-      const occupied = visible.some(unit => unit.position.x === x - centerX && unit.position.z === z - centerZ)
+      const occupied = active.some(unit => unit.position.x === x - centerX && unit.position.z === centerZ - z)
       const destination = moves.some(m => m.x === x && m.z === z)
-      if (!occupied && !destination) {
-        return { x: figure.position.x + centerX, z: figure.position.z + centerZ }
+      const centered = Math.abs(point.x + centerX - x) < .31 && Math.abs(centerZ - point.z - z) < .29
+      if ((!occupied && !destination) || !centered) {
+        return { x: figure.position.x + centerX, z: centerZ - figure.position.z }
       }
     }
     return isWalkable(x, z) ? { x, z } : null
@@ -246,31 +298,40 @@ export function createBoard(canvas: HTMLCanvasElement) {
     dirty = true
   }
 
-  function animate(before: State, move: Move): Promise<void> {
-    const from = before.pieces.find(p => p.id === move.id)!
-    const unit = figures.get(move.id)!
-    const target = before.pieces.find(p => p.x === move.x && p.z === move.z)
+  function animate(before: State, move: Move, after: State): Promise<void> {
     const start = performance.now()
-    const duration = reduced.matches ? 1 : target ? 400 : 330
+    const old = positions(before)
+    const next = positions(after)
+    const swap = before.pieces.some(piece => piece.side === before.turn && piece.x === move.x && piece.z === move.z)
+    const changes = [...old].flatMap(([id, from]) => {
+      const to = next.get(id)
+      const dx = (to?.cell.x ?? from.cell.x) - from.cell.x
+      const dz = (to?.cell.z ?? from.cell.z) - from.cell.z
+      if (to && dx === 0 && dz === 0) {
+        return []
+      }
+      const transfer = to && from.prisoner !== to.prisoner
+      const distance = Math.hypot(dx, dz)
+      const bend = swap && distance && !from.prisoner ? .421 / distance : 0
+      const lift = transfer ? 1.44 : distance > 1.5 && !swap ? 1.24 : .27
+      return [{ figure: figures.get(id)!, from, to, dx, dz, bend, lift, transfer }]
+    })
+    const duration = reduced.matches ? 1 : changes.some(c => c.transfer) ? 665 : stepDuration
     ring.visible = previous.visible = pointer.visible = false
     highlights.clear()
     return new Promise(resolve => {
       movement = now => {
         const t = THREE.MathUtils.clamp((now - start) / duration, 0, 1)
-        const step = t * t * (3 - 2 * t)
-        const height = Math.sin(t * Math.PI)
-        const dx = (move.x - from.x) * step
-        const dz = (move.z - from.z) * step
-        place(unit, { x: from.x + dx, z: from.z + dz }, height * .32)
-        if (target) {
-          const other = figures.get(target.id)!
-          if (target.side === from.side) {
-            place(other, { x: target.x - dx, z: target.z - dz }, 0)
-            other.position.x -= (move.z - from.z) * height * .42
-            other.position.z += (move.x - from.x) * height * .42
-          } else {
-            other.scale.setScalar(Math.min(portrait ? .9 : 1, 1.8 * (1 - t)))
-          }
+        for (const { figure, from, to, dx, dz, bend, lift, transfer } of changes) {
+          const progress = transfer ? Math.max(0, (t - .22) / .78) : Math.min(1, t * duration / Math.min(stepDuration, duration))
+          const step = progress * progress * (3 - 2 * progress)
+          const arc = Math.sin(progress * Math.PI)
+          const x = from.cell.x + dx * step - dz * arc * bend
+          const z = from.cell.z + dz * step + dx * arc * bend
+          const origin = from.prisoner ? prisonerSize : troopSize
+          const size = !to ? 0 : to.prisoner ? prisonerSize : troopSize
+          scale(figure, THREE.MathUtils.lerp(origin, size, step))
+          place(figure, { x, z }, .016 + arc * lift)
         }
         if (t >= 1) {
           movement = null
@@ -302,5 +363,5 @@ export function createBoard(canvas: HTMLCanvasElement) {
     renderer.render(scene, camera)
   })
 
-  return { show, pick, hover, animate, isPortrait: () => portrait }
+  return { show, pick, hover, animate, setSide, isPortrait: () => portrait }
 }

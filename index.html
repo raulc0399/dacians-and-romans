@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#102e32">
-    <title>Straja Dunării · Dacii și romanii</title>
+    <title>Dacii și romanii</title>
     <link rel="icon" href="/src/scut.svg?inline" type="image/svg+xml">
   </head>
   <body>
@@ -21,6 +21,7 @@
         </symbol>
         <symbol id="swords" viewBox="0 0 24 24"><path d="m3 3 4 1 12 13-2 2L4 7zM14 20l6-6m-2 4 3 3M5 14l5 6m-4-2-3 3m4-4 3-3m4-5 4-5 3-1-1 4-4 4"/></symbol>
         <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C8 3 5 3 2 4v15c3-1 6-1 10 1 4-2 7-2 10-1V4c-3-1-6-1-10 2v14M5 8l4 1m-4 3 4 1m7-8v7l1.5-1.6L19 12V4"/></symbol>
+        <symbol id="list" viewBox="0 0 24 24"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></symbol>
         <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
         <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
         <symbol id="undo" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h10q8 0 8 9" stroke-width="2.6"/></symbol>
@@ -32,61 +33,111 @@
       <canvas id="board" tabindex="0" aria-label="Câmp de luptă. Folosește săgețile, apoi Enter pentru a selecta sau muta."></canvas>
       <div id="squares" aria-label="Căsuțe de joc"></div>
       <header>
-        <div class="army left" id="daci">
-          <div class="plaque"><svg class="crest"><use href="#wolf"/></svg><div>Dacii<small id="daci-name">Tu</small></div></div>
+        <div class="army" id="daci">
+          <div class="plaque"><svg class="crest"><use href="#wolf"/></svg><div>Dacii<small id="daci-name">5 soldați</small></div></div>
         </div>
         <div class="round">
-          <svg><use href="#ornament"/></svg><div class="plaque" id="turn">Tura 1</div><svg><use href="#ornament"/></svg>
+          <svg><use href="#ornament"/></svg><div class="plaque" id="turn">Dacii și romanii</div><svg><use href="#ornament"/></svg>
         </div>
-        <div class="army right" id="romani">
-          <div class="plaque"><svg class="crest"><use href="#eagle"/></svg><div>Romanii<small id="romani-name">Calculator</small></div></div>
+        <div class="army" id="romani">
+          <div class="plaque"><svg class="crest"><use href="#eagle"/></svg><div>Romanii<small id="romani-name">5 soldați</small></div></div>
         </div>
       </header>
       <footer>
         <nav>
           <button class="plaque square" id="rules" aria-label="Reguli" title="Reguli"><svg><use href="#book"/></svg></button>
           <button class="plaque square" id="sound" aria-label="Sunet" aria-pressed="true" title="Oprește sunetul"><svg><use href="#speaker"/></svg></button>
+          <button class="plaque square" id="moves" aria-label="Mutările partidei" title="Mutările partidei" hidden><svg><use href="#list"/></svg></button>
           <button class="plaque square" id="undo-move" aria-label="Anulează mutarea" title="Anulează mutarea" disabled><svg><use href="#undo"/></svg></button>
         </nav>
         <div id="message" aria-live="polite"></div>
-        <button class="plaque red" id="new"><svg><use href="#swords"/></svg>Joc nou</button>
+        <button class="plaque red" id="new"><svg><use href="#swords"/></svg><span>Începe jocul</span></button>
       </footer>
     </main>
     <dialog id="settings" aria-labelledby="settings-heading">
       <button class="close" aria-label="Închide"><svg><use href="#close"/></svg></button>
-      <div class="eyebrow">Straja Dunării</div><h1 id="settings-heading">Joc nou</h1>
+      <div class="eyebrow">Dacii și romanii</div><h1 id="settings-heading">Joc nou</h1>
       <form id="setup">
         <fieldset><legend>Mod de joc</legend>
           <label><input type="radio" name="mode" value="solo" checked><span>Cu calculatorul</span></label>
           <label><input type="radio" name="mode" value="local"><span>Doi jucători</span></label>
         </fieldset>
-        <fieldset id="side"><legend>Alege armata</legend>
-          <label><input type="radio" name="side" value="daci" checked><span><svg class="crest"><use href="#wolf"/></svg>Dacii</span></label>
-          <label><input type="radio" name="side" value="romani"><span><svg class="crest"><use href="#eagle"/></svg>Romanii</span></label>
+        <fieldset><legend>Varianta de joc</legend>
+          <label><input type="radio" name="variant" value="battle" checked><span>Mutări compuse</span></label>
+          <label><input type="radio" name="variant" value="race"><span>Cursă fără luptă</span></label>
+        </fieldset>
+        <fieldset id="route" hidden><legend>Podurile soldaților</legend>
+          <label><input type="radio" name="route" value="a" checked><span>Dacii pe a<br>Romanii pe i</span></label>
+          <label><input type="radio" name="route" value="i"><span>Dacii pe i<br>Romanii pe a</span></label>
         </fieldset>
         <fieldset id="difficulty"><legend>Dificultate</legend>
           <label><input type="radio" name="level" value="easy"><span>Ușor</span></label>
           <label><input type="radio" name="level" value="normal" checked><span>Mediu</span></label>
           <label><input type="radio" name="level" value="hard"><span>Greu</span></label>
         </fieldset>
-        <p id="local-info" hidden>Jucați pe același dispozitiv. Dacii mută primii.</p>
-        <button type="submit" class="plaque red"><svg><use href="#swords"/></svg>Începe jocul</button>
+        <p>Cel care aruncă jetonul mai aproape de poartă își alege armata și mută primul.</p>
+        <button type="submit" class="plaque red">Aruncarea jetoanelor</button>
       </form>
+    </dialog>
+    <dialog id="opening" aria-labelledby="opening-heading">
+      <button class="close" aria-label="Închide"><svg><use href="#close"/></svg></button>
+      <div class="eyebrow">Alegerea armatei</div><h1 id="opening-heading">Țintește poarta</h1>
+      <div id="aim" aria-hidden="true">
+        <div id="first-token" class="token" hidden>1</div>
+        <div id="token" class="token">1</div>
+      </div>
+      <div class="results"><span id="first"></span><span id="second"></span></div>
+      <p id="prompt" aria-live="polite"></p>
+      <button id="throw" class="plaque red" autofocus>Aruncă jetonul</button>
+      <div id="side" hidden>
+        <button class="plaque" id="pick-daci"><svg class="crest"><use href="#wolf"/></svg>Dacii</button>
+        <button class="plaque" id="pick-romani"><svg class="crest"><use href="#eagle"/></svg>Romanii</button>
+      </div>
+      <button id="begin" class="plaque red" hidden>Începe partida</button>
+    </dialog>
+    <dialog id="choice" aria-labelledby="choice-heading">
+      <button class="close" aria-label="Închide"><svg><use href="#close"/></svg></button>
+      <div class="eyebrow">Capturare</div><h1 id="choice-heading">Alege mutarea</h1>
+      <div id="choices"></div>
+    </dialog>
+    <dialog id="record" aria-labelledby="record-heading">
+      <button class="close" aria-label="Închide"><svg><use href="#close"/></svg></button>
+      <div class="eyebrow">Dacii și romanii</div><h1 id="record-heading">Mutările partidei</h1>
+      <p id="prisoners"></p>
+      <ol id="notation"></ol>
+      <button class="plaque red dismiss">Închide</button>
     </dialog>
     <dialog id="guide" aria-labelledby="guide-heading">
       <button class="close" aria-label="Închide"><svg><use href="#close"/></svg></button>
-      <div class="eyebrow">Straja Dunării</div><h1 id="guide-heading">Reguli</h1>
-      <p><b>Obiectiv.</b> Ocupă steagul advers sau capturează comandantul inamic. Dacii mută primii.</p>
-      <p><b>Mutarea.</b> Alege o piesă și apoi o căsuță luminată. Ai o singură mutare pe tură. Treci Dunărea pe pod sau pe pietre.</p>
-      <p><b>Soldatul</b> se mișcă o căsuță pe orizontală sau verticală. Poate înainta două căsuțe în linie dreaptă dacă ambele sunt libere.</p>
-      <p><b>Comandantul</b> se mișcă o căsuță în orice direcție, inclusiv în diagonală. Poate schimba locul cu un soldat aliat vecin.</p>
-      <p><b>Capturarea.</b> Mută piesa pe căsuța roșie ocupată de adversar. Poți captura doar de la o căsuță distanță.</p>
-      <p><b>Remiză.</b> Aceeași poziție apare de trei ori cu aceeași armată la mutare, se ating 100 de mutări sau nu mai există mutări legale.</p>
+      <div class="eyebrow">Dacii și romanii · Mircea Ivanciu</div><h1 id="guide-heading">Reguli</h1>
+      <p><b>Obiectiv.</b> Du toți cei cinci soldați în cetatea adversă și comandantul în fața porții ei. Dacii țintesc c1–g1 și e2, romanii c14–g14 și e13.</p>
+      <p>Alege o piesă și apoi un pătrățel luminat. Verdele indică o mutare, roșul o captură și auriul o manevră. Sub numele armatei vezi câți soldați au ajuns în cetatea adversă.</p>
+      <details open><summary>Soldații și comandantul</summary>
+        <p>Mută un soldat pe un pătrățel liber vecin, inclusiv în diagonală. Poți ieși peste zid sau pe lateral. După ieșire nu mai poți reveni în cetatea ta. În cetatea adversă soldatul poate circula doar de-a lungul zidului și nu mai poate fi capturat.</p>
+        <p>În fortificația lui Burebista (b14, a13–a11) intră numai soldați daci. În cea a lui Cezar (h1, i2–i4) intră numai soldați romani.</p>
+        <p>Comandantul poate și să sară în linie dreaptă peste un pătrățel liber sau un soldat. Nu poate sări peste comandantul advers și nu poate intra în cetăți sau fortificații.</p>
+      </details>
+      <details><summary>Capturarea și cohortele</summary>
+        <p><b>Doi contra unu.</b> Doi soldați ai tăi trebuie să atingă pătrățelul advers cu latura sau colțul. Mută unul pe acel pătrățel. Trei soldați pot învinge doi adversari prin capturi succesive.</p>
+        <p><b>Comandantul</b> poate lua singur un soldat izolat. Pentru a lua comandantul advers, atacă-l cu propriul comandant când ai și un soldat lângă țintă.</p>
+        <p><b>Cohorta mică</b> are doi soldați în linie, cea mare cel puțin trei. Alege soldatul din față și apoi soldatul inamic din prelungirea șirului. Întreaga cohortă avansează un pătrățel înainte, oblic înainte sau lateral. Dacă ai mai multe variante, alege câți soldați înaintează.</p>
+      </details>
+      <details><summary>Manevrele și eliberarea prizonierilor</summary>
+        <p>Alege comandantul, apoi un soldat aliat. La <b>manevra mică</b> schimbă locurile dacă sunt vecini. La <b>manevra mare</b> între ei se află un pătrățel liber.</p>
+        <p><b>Mutarea Dromihete.</b> Când toți soldații tăi liberi sunt în cetatea adversă și comandantul tău este la poarta ei, revine automat un prizonier în fortificația ta (a11 sau i4). Condu-l în cetate și repetă pentru următorul.</p>
+      </details>
+      <details><summary>Cursa fără luptă</summary>
+        <p>Stabiliți câte un pod lateral pentru soldații fiecărei armate. Urmează litera de culoarea armatei tale. Comandanții pot folosi și podul din mijloc. Câștigă primul care așază toate cele șase piese la destinație. Nu se fac capturi sau schimburi.</p>
+      </details>
+      <details><summary>Victorie și punctaj</summary>
+        <p>Ocuparea cetății și a porții valorează un punct, plus câte unul pentru fiecare prizonier inamic rămas în tabără. În jocul cu lupte, câștigi și dacă iei comandantul advers sau toți soldații adversarului. Aceste victorii valorează un punct.</p>
+      </details>
       <button class="plaque red dismiss">Am înțeles</button>
     </dialog>
     <dialog id="result" aria-labelledby="outcome">
       <button class="close" aria-label="Închide"><svg><use href="#close"/></svg></button>
-      <div class="eyebrow">Straja Dunării</div><h1 id="outcome"></h1>
+      <div class="eyebrow">Dacii și romanii</div><h1 id="outcome"></h1>
+      <strong id="score"></strong>
       <p id="reason"></p>
       <button class="plaque red" id="again">Joacă din nou</button>
       <button class="link" id="change">Schimbă opțiunile</button>

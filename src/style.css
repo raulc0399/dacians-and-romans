@@ -45,7 +45,7 @@ footer button { pointer-events:auto }
 .plaque:after { inset:3px; --cut:11px; background:var(--bg); box-shadow:inset 0 0 0 2px #20150bb0, inset 0 0 0 3px #ffd28470, inset 0 7px 8px #fff2bd20, inset 0 -7px 9px #0f04043b }
 .army { position:relative; min-width:clamp(195px,26vmin,320px) }
 .army .plaque { padding:.3em .78em .3em .53em; gap:.41em; justify-content:flex-start }
-.army.right .plaque { flex-direction:row-reverse; text-align:right; --bg:linear-gradient(#842733,#631b29 60%,#421623); padding:.3em .53em .3em .78em }
+#romani .plaque { flex-direction:row-reverse; text-align:right; --bg:linear-gradient(#842733,#631b29 60%,#421623); padding:.3em .53em .3em .78em }
 .army small { display:block; margin-top:.38em; line-height:1; text-transform:uppercase; color:#ffe0a2; font:700 clamp(10px,1.35vmin,16px)/1 'Nunito Sans', sans-serif; letter-spacing:.13em }
 .crest { height:1.72em; width:1.72em; color:#5f1c15; filter:drop-shadow(1px 2px 1px #35130eb5) }
 .army.active:after { content:''; position:absolute; left:calc(50% - 11px); bottom:-12px; width:22px; height:12px; background:linear-gradient(#fff5b7,#ffb331); clip-path:polygon(0 0,50% 100%,100% 0) }
@@ -73,6 +73,7 @@ dialog::backdrop { background:#041418aa; backdrop-filter:blur(5px) }
 .close { position:absolute; right:14px; top:14px; display:grid; place-items:center; width:36px; height:36px; font-size:23px; color:#ffdb91 }
 .eyebrow,legend { color:#e7bc74; text-transform:uppercase; font:700 12px 'Nunito Sans',sans-serif; letter-spacing:.14em }
 .eyebrow,h1,#result { text-align:center }
+.eyebrow { padding:0 24px; text-wrap:balance }
 h1 { font:700 38px/1.2 var(--type); margin:4px 0 24px }
 fieldset { border:0; padding:0; margin:0 0 19px; display:flex; gap:7px; min-width:0 }
 legend { padding:0; margin-bottom:7px }
@@ -81,8 +82,6 @@ label span { border:1px solid #94b5af52; background:#021a21a3; color:#bcd3d2; mi
 input { position:absolute; opacity:0; width:1px; height:1px }
 input:checked+span { color:#ffe6ad; border-color:#efbb67; background:#c9a45622; box-shadow:inset 0 0 0 1px #f4cb8140 }
 input:focus-visible+span { outline:2px solid white }
-input[value="romani"]:checked+span { background:#7b2633 }
-input[value="daci"]:checked+span { background:#0c5659 }
 dialog .red { font-size:24px; height:55px; margin:25px auto 0; width:100% }
 dialog p { font-size:16px; line-height:1.42; color:#d5e5e3; margin:12px 0 }
 dialog b,.link { color:#ffda8b }
@@ -92,11 +91,11 @@ dialog b,.link { color:#ffda8b }
   :root { --edge:10px; --cut:9px }
   .plaque:after,.army.active .plaque:after { inset:2px; --cut:7px }
   .army { min-width:0 }
-  .army .plaque,.army.right .plaque { font-size:clamp(17px,4.7vw,23px); padding:.37em .55em; gap:.32em }
-  .army small { font-size:9px; letter-spacing:.04em }
+  .army .plaque,#romani .plaque { font-size:clamp(17px,4.7vw,23px); padding:.37em .55em; gap:.32em }
+  .army small { font-size:clamp(8px,2.1vw,10px); letter-spacing:.04em }
   .army.active:after { width:16px; height:9px; left:calc(50% - 8px); bottom:-9px }
   .round svg { display:none }
-  #turn { font-size:clamp(16px,4vw,20px); min-width:0; padding:.52em .7em }
+  #turn { font-size:clamp(14px,3.8vw,19px); min-width:0; padding:.66em .7em }
   #message { font-size:13px }
   .square { height:42px; font-size:20px }
   .red { font-size:21px; height:45px; padding:0 .9em }
@@ -108,14 +107,62 @@ dialog b,.link { color:#ffda8b }
 @media(min-width:455px) and (max-width:610px) and (orientation:landscape) {
   #message { bottom:auto; max-width:40vw; padding:.45em .7em; font-size:12px }
 }
-@media(max-width:355px) {
-  .army .plaque,.army.right .plaque { padding:.5em; font-size:16px }
-  .army .crest { width:1.2em; height:1.2em }
-}
 @media(max-height:470px) {
   .square { height:36px }
   .red { height:38px; font-size:19px }
-  .army .plaque,.army.right .plaque { font-size:18px }
+  .army .plaque,#romani .plaque { font-size:18px }
   .army small { font-size:8px }
   #turn { font-size:17px }
+}
+
+header.flipped { flex-direction:row-reverse }
+#opening { text-align:center }
+#aim { position:relative; height:66px; margin:22px auto 16px; background:linear-gradient(90deg,#062027,#28605d,#062027); border-radius:8px; box-shadow:inset 0 0 0 1px #eabb6e55 }
+#aim.aiming { cursor:crosshair }
+#aim:before { content:""; position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%); width:43px; height:43px; border:3px solid #ffd45f; box-shadow:0 0 18px #fecc3740; background:#ffdf9422 }
+.token { position:absolute; display:grid; place-items:center; font:700 18px/1 var(--type); color:#503318; top:50%; transform:translate(-50%,-50%); width:30px; height:30px; border:3px solid #ffdf97; border-radius:50%; background:radial-gradient(circle at 35% 20%,#fff5b4,#da9838 48%,#885226); box-shadow:inset 0 0 0 2px #a5642c,0 3px 4px #04141888 }
+#first-token { top:30% }
+#first-token:not([hidden]) + #token { top:70%; color:#122725; border-color:#c3e6ee; background:radial-gradient(circle at 35% 20%,#fff,#a9c5cf 48%,#647a89); box-shadow:inset 0 0 0 2px #718895,0 3px 4px #04141888 }
+#prompt { min-height:2.84em }
+.aiming #token { animation:aim 1.65s linear infinite alternate }
+@keyframes aim { from { left:0 } to { left:100% } }
+@media(prefers-reduced-motion:reduce) {
+  .aiming #token { display:none; animation:none }
+  button.plaque { transition:none }
+}
+.results,#side { display:flex; gap:9px; justify-content:space-between; margin:16px 0 0 }
+.results span { border:1px solid #94b5af52; padding:10px 4px; background:#021a21a3; color:#ffe6ad; flex:1; border-radius:8px; font-size:clamp(13px,3.8vw,16px) }
+#side button,#choices button { flex:1; padding:14px 6px; gap:6px; font-size:clamp(19px,5vw,24px) }
+#pick-romani { --bg:linear-gradient(#842733,#631b29 60%,#421623) }
+#choices { display:grid; gap:11px }
+#score { font:700 40px/1 var(--type); color:#ffda8b }
+#notation { max-height:44dvh; overflow-y:auto; font-variant-numeric:tabular-nums; padding-left:2.4em }
+#notation li { padding:6px 0; border-top:1px solid #94b5af33 }
+#notation li::marker { color:#e7bc74 }
+details { border-top:1px solid #94b5af44 }
+summary { color:#ffda8b; padding:12px 0; cursor:pointer }
+details p:first-of-type { margin-top:0 }
+@media(max-width:410px) {
+  .army .plaque,#romani .plaque { font-size:16px; padding:.45em .55em }
+  .army .crest { height:1.28em; width:1.28em }
+  .square { height:38px }
+  .red { font-size:19px; padding:0 .7em }
+}
+@media(max-width:355px) {
+  .army .crest,.red svg { display:none }
+  #turn { padding:.64em .52em }
+  .square { height:35px }
+  #side button { flex-direction:column; padding:9px 5px }
+  #opening h1 { font-size:30px }
+  dialog .red { font-size:20px }
+}
+@media(min-width:611px) and (max-width:860px) {
+  #message { max-width:32vw; padding:.5em .8em; font-size:13px; white-space:normal }
+}
+@media(max-height:700px) {
+  #settings h1 { font-size:30px; margin-bottom:12px }
+  fieldset { margin-bottom:11px }
+  label span { min-height:40px; font-size:14px }
+  #settings p { font-size:14px }
+  dialog .red { height:47px; margin-top:14px }
 }

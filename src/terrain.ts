@@ -71,7 +71,7 @@ const timber = [0xa86536, 0x95512e, 0xac6238, 0xbb7641]
 const gold = 0xffc241
 
 function riverWidth(z: number) {
-  return 0.6 + Math.max(0, Math.abs(z) - 2.4) * 0.18
+  return 2 + Math.max(0, Math.abs(z) - 4.5) * 0.18
 }
 
 function bank(z: number) {
@@ -108,66 +108,65 @@ function landscape(ground: Scenery, water: Scenery) {
         const point: Point = [sign * (x + offset), height, z + (col < 1 ? 0 : random(-0.125, 0.125))]
         stripe.push(point)
         if (!last.length || col < 0) { continue }
-        const outer = x > 5 || Math.abs(z) > 2.95
+        const outer = x > 7.7 || Math.abs(z) > 4.85
         const palette = col === 0 ? [0x82723f, 0x737032] : outer ? woods :
-          x > 4.2 || Math.abs(z) > 2.4 || col === 1 ? verge : grass
+          x > 6.9 || Math.abs(z) > 4.48 || col === 1 ? verge : grass
         ground.triangle(pick(palette), last[col], stripe[col], point)
         ground.triangle(pick(palette), last[col], point, last[col + 1])
       }
       last = stripe
     }
 
-    // Packed earth is an irregular ribbon on top of the meadow.
-    let top: Point = [sign * 0.78, 0.004, -0.32]
-    let bottom: Point = [sign * 0.78, 0.004, 0.32]
-    for (let i = 1; i < 39; i++) {
-      const x = sign * (0.78 + i * 0.21)
-      const bend = 0.07 * Math.sin(x * 2) + Math.max(0, i - 21) * 0.054
-      const width = Math.min(1, (39 - i) / 8)
-      const a: Point = [x, 0.004, bend - random(0.23, 0.37) * width]
-      const b: Point = [x, 0.004, bend + random(0.23, 0.37) * width]
-      ground.triangle(pick(track), top, bottom, a)
-      ground.triangle(pick(track), bottom, a, b)
-      const spot = pick([0xe9af63, 0xd89754, 0xf0bc71])
-      const z = bend + random(-0.3, 0.3) * width
-      ground.triangle(spot, [x, 0.006, z], [x + 0.09, 0.006, z + 0.05], [x - 0.09, 0.006, z + 0.03])
-      top = a
-      bottom = b
+    for (const z of [-4, 0, 4]) {
+      const length = z === 0 || z * sign < 0 ? 4 : 1
+      let top: Point = [sign * 2.1, 0.004, z - 0.37]
+      let bottom: Point = [sign * 2.1, 0.004, z + 0.37]
+      for (let i = 1; i <= length * 5; i++) {
+        const x = sign * (2.1 + i * 0.194)
+        const a: Point = [x, 0.004, z - random(0.33, 0.43)]
+        const b: Point = [x, 0.004, z + random(0.33, 0.43)]
+        ground.triangle(pick(track), top, bottom, a)
+        ground.triangle(pick(track), bottom, a, b)
+        const spot = pick([0xe9af63, 0xd89754, 0xf0bc71])
+        const dz = z + random(-0.3, 0.3)
+        ground.triangle(spot, [x, 0.006, dz], [x + 0.09, 0.006, dz + 0.05], [x - 0.09, 0.006, dz + 0.03])
+        top = a
+        bottom = b
+      }
     }
   }
 }
 
-function crossings(props: Scenery) {
-  for (let i = -5; i <= 5; i++) {
-    const x = i * 0.17
-    props.shape(cube, pick([0xc37a43, 0xd18750, 0xe49e62, 0xdb925a]), [x, -0.04, 0],
-      [0.163, 0.08, random(0.84, 0.9)], [0, random(-0.008, 0.008), 0])
+function bridge(props: Scenery, z: number) {
+  // Flat-bottomed boats at each joint carry the floating bridge.
+  for (let i = 0; i < 6; i++) {
+    const x = (i - 2.5) * 0.66
+    props.shape(prism, 0x693720, [x, -0.15, z], [0.24, 0.18, 0.89])
+    props.shape(prism, 0xc27a40, [x, -0.055, z], [0.225, 0.04, 0.855])
+    props.shape(prism, 0x633524, [x, -0.031, z], [0.171, 0.016, 0.768])
     for (const sign of [-1, 1]) {
-      props.shape(prism, 0x6a483d, [x, 0, 0.34 * sign], [0.014, 0.009, 0.014])
+      props.shape(cube, 0xa9602b, [x, -0.015, z + 0.616 * sign], [0.298, 0.045, 0.064])
+    }
+  }
+  for (let i = -10; i <= 10; i++) {
+    const x = i * 0.21
+    props.shape(cube, pick([0xc37a43, 0xd18750, 0xe49e62, 0xdb925a]), [x, -0.032, z],
+      [0.205, 0.064, random(0.91, 0.965)], [0, random(-0.008, 0.008), 0])
+    for (const sign of [-1, 1]) {
+      props.shape(prism, 0x6a483d, [x, 0, z + 0.36 * sign], [0.016, 0.009, 0.016])
     }
   }
   for (const sign of [-1, 1]) {
-    const z = 0.445 * sign
-    props.shape(cube, 0x80472d, [0, -0.105, z], [1.84, 0.145, 0.105])
-    for (let i = -2; i <= 2; i++) {
-      props.shape(cube, pick(timber), [i * 0.35, 0.016, z], [0.342, 0.096, 0.079])
+    const edge = z + 0.47 * sign
+    props.shape(cube, 0x80472d, [0, -0.062, edge], [4.42, 0.126, 0.083])
+    for (let i = -4; i <= 4; i++) {
+      props.shape(cube, pick(timber), [i * 0.484, 0.016, edge], [0.476, 0.077, 0.063])
     }
-    for (const x of [-0.833, 0.833]) {
-      props.shape(cube, 0x9a5634, [x, -0.021, z], [0.125, 0.445, 0.125])
-      props.shape(cube, 0xd68d55, [x, 0.2, z], [0.125, 0.02, 0.125])
-      props.shape(prism, 0xf3bd73, [x, 0.1, z], [0.091, 0.039, 0.091])
+    for (const x of [-2.106, 0, 2.106]) {
+      props.shape(cube, 0x9a5634, [x, -0.021, edge], [0.125, 0.4, 0.125])
+      props.shape(cube, 0xd68d55, [x, 0.18, edge], [0.125, 0.02, 0.125])
+      props.shape(prism, 0xf3bd73, [x, 0.1, edge], [0.091, 0.039, 0.091])
     }
-    const ford = 2 * sign
-    for (const x of [-0.575, 0, 0.575]) {
-      const width = x === 0 ? 0.47 : 0.14
-      const depth = x === 0 ? 0.45 : 0.257
-      const y = x === 0 ? 0.021 : 0.009
-      const tint = x === 0 ? 0xdabfa0 : 0xb3a194
-      props.shape(prism, 0x8b7b7e, [x, y - 0.15, ford], [width, 0.237, depth])
-      props.shape(prism, tint, [x, y - 0.026, ford], [width, 0.052, depth])
-    }
-    props.triangle(0xb69882, [-0.32, 0.024, ford - 0.17], [-0.3, 0.024, ford - 0.11], [-0.18, 0.024, ford - 0.26])
-    props.triangle(0xebd2ad, [0.28, 0.024, ford + 0.2], [0.08, 0.024, ford + 0.3], [0.14, 0.024, ford + 0.11])
   }
 }
 
@@ -220,38 +219,47 @@ function tree(group: Scenery, x: number, z: number, size: number, autumn: boolea
 
 function woodsAndBanks(group: Scenery, ripples: Scenery) {
   for (const sign of [-1, 1]) {
-    for (let i = 0; i < 84; i++) {
-      const x = sign * random(1.7, 11)
-      const z = random(-9, -4.25)
-      if (Math.abs(x) > bank(z) + 0.45) {
-        tree(group, x, z, random(1.15, 2.64), random() < 0.25)
+    for (const edge of [-1, 1]) {
+      for (let i = 0; i < 44; i++) {
+        const z = edge * random(7.6, 11)
+        const x = sign * random(3, 12.5)
+        if (Math.abs(x) > bank(z) + 0.55) {
+          tree(group, x, z, random(1.05, 2.75), random() < 0.25)
+        }
+      }
+      for (const x of [3.26, 4.6, 6.1, 7.42]) {
+        tree(group, x * sign, edge * random(6.36, 6.92), random(1.31, 1.69), x === (sign === edge ? 3.26 : 6.1))
+      }
+      for (let i = 0; i < 50; i++) {
+        const x = sign * random(2.46, 8.44)
+        const z = edge * random(5.12, 6.55)
+        const r = random(0.16, 0.49)
+        if (i % 3 === 0) {
+          rock(group, x, -0.03, z, r)
+        } else {
+          group.shape(shrub, pick([0x527f21, 0x467527, 0x709a27, 0x8ba72f]),
+            [x, -0.059, z], [r, r, r], [0.3, random(0, TAU), 0.2])
+        }
       }
     }
-    for (const x of [1.74, 2.4, 3.08, 3.8, 5.2]) {
-      tree(group, x * sign, random(-4.35, -3.69), random(1.16, 1.87), x === (sign === 1 ? 1.74 : 2.4))
+    for (let i = 0; i < 85; i++) {
+      const x = random(8.76, 13.5)
+      const z = random(-6.3, 6.3)
+      tree(group, x * sign, z, random(0.94, 2.45), random() < 0.26)
     }
-    for (let i = 0; i < 49; i++) {
-      const x = random(5.62, 10.6)
-      const z = random(-4, 5)
-      tree(group, x * sign, z, random(0.8, 2.15), random() < 0.25)
-    }
-    for (let i = 0; i < 81; i++) {
-      const x = sign * random(1.1, 6.7)
-      const z = pick([-1, 1]) * random(2.97, 4.78)
-      if (i % 3 === 0) {
-        rock(group, x, -0.03, z, random(0.12, 0.43))
-      } else {
-        const r = random(0.18, 0.46)
-        group.shape(shrub, pick([0x527f21, 0x467527, 0x709a27, 0x8ba72f]),
-          [x, -0.059, z], [r, r, r], [0.3, random(0, TAU), 0.2])
-      }
+    for (let i = 0; i < 35; i++) {
+      const z = random(-5.4, 5.4)
+      if (Math.abs(z) < 3.28) { continue }
+      const x = sign * random(7.7, 8.9)
+      rock(group, x, -0.057, z, random(0.155, 0.43))
+      plant(group, x - 0.137 * sign, z, random(0.22, 0.4))
     }
     for (let i = 0; i < 42; i++) {
       const z = random(-6.3, 5.8)
-      if (Math.abs(z) < 0.55 || Math.abs(Math.abs(z) - 2) < 0.4) { continue }
-      const onBoard = Math.abs(z) < 2.5
+      if (Math.abs(z) < 0.74 || Math.abs(Math.abs(z) - 4) < 0.74) { continue }
+      const onBoard = Math.abs(z) < 4.6
       const x = sign * (bank(z) + (onBoard ? -0.11 : 0.13))
-      const r = random(0.13, onBoard ? 0.18 : 0.35)
+      const r = random(0.13, onBoard ? 0.26 : 0.48)
       rock(group, x, -0.087, z, r)
       plant(group, x + sign * 0.034, z + 0.036, r * (onBoard || i % 3 === 0 ? 1.32 : 0.42))
       if (i % 4 === 0) {
@@ -260,14 +268,14 @@ function woodsAndBanks(group: Scenery, ripples: Scenery) {
         group.shape(prism, 0xc07b21, [x, height, z], [0.029, 0.123, 0.029])
       }
     }
-    for (let i = 0; i < 31; i++) {
+    for (let i = 0; i < 68; i++) {
       const z = random(-6, 5)
-      const x = sign * random(0.03, 0.58)
+      const x = sign * random(0.05, 1.99)
       ripples.triangle(pick([0xbff5f5, 0x58e6ed, 0x60d4dd]),
-        [x - 0.094, -0.145, z], [x + 0.086, -0.145, z + 0.021], [x + 0.018, -0.145, z - random(0.026, 0.077)])
+        [x - 0.131, -0.145, z], [x + 0.142, -0.145, z + 0.021], [x + 0.018, -0.145, z - random(0.026, 0.077)])
     }
     for (let i = 0; i < 71; i++) {
-      const x = sign * random(0.92, 4.98)
+      const x = sign * random(2.24, 6.02)
       const z = random(-2.44, 2.42)
       if (Math.abs(z) < 0.38) { continue }
       if (i % 5 === 0) {
@@ -277,32 +285,19 @@ function woodsAndBanks(group: Scenery, ripples: Scenery) {
       }
     }
     for (let i = 0; i < 18; i++) {
-      const x = sign * random(1.02, 5.1)
-      const z = pick([-1, 1]) * random(2.68, 3.32)
+      const x = sign * random(2.15, 7.75)
+      const z = pick([-1, 1]) * random(4.79, 5.72)
       const tint = pick([0xfff8de, 0xffde30, 0xd980ff])
       for (let j = 0; j < 3; j++) {
         plant(group, x + j * 0.125, z + random(-0.16, 0.16), random(0.105, 0.214), tint)
       }
     }
-    tree(group, sign < 0 ? -4.13 : 3.91, 4.22, sign < 0 ? 1.62 : 1.36, sign < 0)
-    tree(group, 5.01 * sign, 3.44, 1.57, sign > 0)
+    tree(group, sign * 7.91, 4.93, 1.65, sign < 0)
+    tree(group, sign * 8.08, -4.58, 1.57, sign > 0)
   }
 }
 
-function watchtower(group: Scenery) {
-  function post(x: number, z: number) {
-    const h = random(0.47, 0.62)
-    group.shape(cube, pick(timber), [x, h / 2, z], [0.144, h, 0.145])
-    group.shape(pine, 0xe9a869, [x, h + 0.071, z], [0.087, 0.161, 0.087])
-  }
-  for (let i = 0; i < 10; i++) {
-    post(-4.84, -1.91 + 0.157 * i)
-  }
-  for (let i = 0; i < 13; i++) {
-    post(-4.89 + 0.158 * i, -3.09)
-  }
-  const x = -4.92
-  const z = -2.37
+function watchtower(group: Scenery, x: number, z: number) {
   for (const sign of [-1, 1]) {
     const offset = sign * 0.353
     for (const side of [-1, 1]) {
@@ -323,12 +318,11 @@ function watchtower(group: Scenery) {
   roof.dispose()
 }
 
-function camp(group: Scenery) {
-  const x = 4.42
-  const z = -3.22
+function tent(group: Scenery, x: number, z: number) {
   const front = z + 0.624
   const red = 0xc62421
   group.shape(cube, 0xe7be8a, [x, 0.32, z], [1.53, 0.64, 1.23])
+  group.triangle(0xfde0af, [x - 0.78, 0.62, z - .62], [x, 1.22, z - .62], [x + 0.78, 0.62, z - .62])
   group.triangle(0xfde0af, [x - 0.78, 0.62, front], [x, 1.22, front], [x + 0.78, 0.62, front])
   group.triangle(0x482d29, [x - 0.27, 0, front], [x, 0.75, front + 0.015], [x + 0.267, 0, front])
   for (const side of [-1, 1]) {
@@ -339,21 +333,9 @@ function camp(group: Scenery) {
     group.shape(cube, 0xa66c3f, [x + 0.147 * side, 0.363, front + 0.02], [0.049, 0.786, 0.045], [0, 0, side * 0.366])
   }
   group.shape(cube, red, [x, 1.24, z], [0.123, 0.076, 1.398])
-  for (const dz of [0, 0.47, 1.6]) {
-    const bx = 4.93
-    const bz = -2.25 + dz
-    group.shape(cube, 0xb7773e, [bx, 0.223, bz], [0.44, 0.44, 0.44])
-    group.shape(cube, 0x63361b, [bx, 0.3, bz], [0.447, 0.016, 0.447])
-    for (const sign of [-1, 1]) {
-      group.shape(cube, 0x77412b, [bx + sign * 0.16, 0.22, bz], [0.05, 0.468, 0.463])
-      group.shape(cube, 0x884a28, [bx, 0.218, bz + sign * 0.219], [0.04, 0.46, 0.029], [0, 0, sign * 0.605])
-    }
-  }
 }
 
-function banner(group: Scenery, sign: number) {
-  const x = 3.28 * sign
-  const z = -2.73
+function banner(group: Scenery, sign: number, x: number, z: number) {
   const dye = sign > 0 ? 0xc82820 : 0x007e87
   group.shape(prism, 0x864221, [x, 0.64, z], [0.025, 1.28, 0.025])
   group.shape(pine, gold, [x, 1.376, z], [0.049, 0.148, 0.049])
@@ -371,6 +353,88 @@ function banner(group: Scenery, sign: number) {
   group.shape(cube, gold, [x, 0.967, z + 0.052], [0.087, 0.087, 0.01], [0, 0, Math.PI / 4])
 }
 
+function fortress(props: Scenery, sign: number) {
+  const dye = sign > 0 ? 0xb21d26 : 0x008083
+  const dark = sign > 0 ? 0x84202a : 0x0b585a
+  const wall = sign > 0 ? 0xd89066 : 0x995630
+  const stone = sign > 0 ? 0xd8a17e : 0xc88650
+  // Five garrison squares, a low parapet and an open central gate.
+  for (let z = -2; z <= 2; z++) {
+    props.shape(cube, dark, [6.5 * sign, -0.045, z], [1, 0.112, 0.991])
+    props.shape(cube, dye, [6.5 * sign, 0.01, z], [0.9, 0.009, 0.9])
+    props.shape(cube, wall, [7.132 * sign, 0.12, z], [0.24, 0.24, 1])
+    for (const offset of [-0.3, 0, 0.3]) {
+      props.shape(cube, stone, [7.132 * sign, 0.295, z + offset], [0.25, 0.128, 0.168])
+    }
+    if (z !== 0) {
+      props.shape(cube, wall, [6 * sign, 0.055, z], [0.09, 0.116, 0.991])
+      for (const offset of [-0.35, 0, 0.35]) {
+        props.shape(cube, stone, [6 * sign, 0.158, z + offset], [0.106, 0.104, 0.204])
+      }
+    }
+  }
+  for (const direction of [-1, 1]) {
+    props.shape(cube, wall, [6 * sign, 0.175, 0.5 * direction], [0.143, 0.353, 0.139])
+    props.shape(pine, gold, [6 * sign, 0.423, 0.5 * direction], [0.091, 0.15, 0.091])
+  }
+  // The fortified bend links the end of the citadel to the side road.
+  const outer = -4 * sign
+  for (const x of [3.5, 4.5, 5.5]) {
+    props.shape(cube, dye, [x * sign, 0.008, outer], [0.991, 0.018, 0.96])
+  }
+  props.shape(cube, dye, [6.5 * sign, 0.008, -3 * sign], [0.96, 0.018, 0.991])
+  const pivot: Point = [6 * sign, .015, -3.5 * sign]
+  for (let i = 0; i < 6; i++) {
+    const angle = i * Math.PI / 12
+    const end = angle + Math.PI / 12
+    props.triangle(dye, pivot,
+      [pivot[0] + sign * Math.cos(angle), .015, pivot[2] - sign * Math.sin(angle)],
+      [pivot[0] + sign * Math.cos(end), .015, pivot[2] - sign * Math.sin(end)])
+    props.shape(cube, gold, [sign * (6 + .974 * Math.cos((angle + end) / 2)), .016,
+      -sign * (3.5 + .974 * Math.sin((angle + end) / 2))], [.036, .01, .268], [0, (angle + end) / 2, 0])
+  }
+  props.shape(cube, gold, [6.35 * sign, .02, -3.85 * sign], [.45, .012, .04], [0, Math.PI / 4, 0])
+  props.shape(cube, gold, [3.5 * sign, .019, outer], [.182, .013, .182], [0, Math.PI / 4, 0])
+  for (let i = 0; i < 9; i++) {
+    const x = (3.17 + i * 0.33) * sign
+    props.shape(cube, i % 2 === 0 ? stone : wall, [x, 0.09, -3 * sign], [0.323, 0.18, 0.89])
+    for (const dz of [-0.37, 0.37]) {
+      props.shape(cube, dark, [x, 0.196, -3 * sign + dz], [0.31, 0.12, 0.119])
+      props.shape(cube, dye, [x, 0.29, -3 * sign + dz], [0.159, 0.099, 0.133])
+    }
+  }
+  // A low enclosure leaves room for two staggered rows of prisoners.
+  const camp = 3.5 * sign
+  for (let i = 0; i < 15; i++) {
+    const x = (3.15 + i * .264) * sign
+    props.shape(cube, pick([0xb87943, 0xb67441, 0xae6e41]), [x, 0, camp], [.262, .026, 1.948])
+  }
+  for (const end of [-1, 1]) {
+    const z = camp + 0.94 * end
+    props.shape(cube, 0x673824, [5 * sign, 0.18, z], [3.98, 0.078, 0.077])
+    props.shape(cube, dark, [5 * sign, 0.089, z], [3.98, 0.069, 0.078])
+    for (let i = 0; i < 10; i++) {
+      const x = sign * (3.061 + i * 0.431)
+      props.shape(cube, pick(timber), [x, 0.149, z], [0.099, 0.304, 0.099])
+      props.shape(pine, 0xf1ba71, [x, 0.349, z], [0.062, 0.1, 0.062])
+    }
+    const x = (5 + end * 1.956) * sign
+    props.shape(cube, 0x673824, [x, 0.18, camp], [0.078, 0.077, 1.88])
+  }
+  // Keep the supplies low so neither camera direction hides a garrison.
+  for (const [dx, dz, y] of [[6.51, 0, .246], [6.45, .54, .246], [6.1, .24, .246], [6.42, .24, .714]]) {
+    const x = dx * sign
+    const z = camp + dz * sign
+    props.shape(cube, 0xb7773e, [x, y, z], [0.44, 0.44, 0.44])
+    props.shape(cube, 0x63361b, [x, y + .08, z], [0.447, 0.016, 0.447])
+    for (const dir of [-1, 1]) {
+      props.shape(cube, 0x77412b, [x + dir * 0.16, y, z], [0.05, 0.468, 0.463])
+      props.shape(cube, 0x884a28, [x, y, z + dir * 0.219], [0.04, 0.46, 0.029], [0, 0, dir * 0.605])
+    }
+  }
+  banner(props, sign, 5.62 * sign, camp + .36 * sign)
+}
+
 export function createTerrain(): THREE.Group {
   seed = 14
   const scene = new THREE.Group()
@@ -379,12 +443,17 @@ export function createTerrain(): THREE.Group {
   const props = new Scenery()
   const ripples = new Scenery()
   landscape(ground, water)
-  crossings(props)
+  for (const z of [-4, 0, 4]) {
+    bridge(props, z)
+  }
   woodsAndBanks(props, ripples)
-  watchtower(props)
-  camp(props)
-  banner(props, -1)
-  banner(props, 1)
+  watchtower(props, -8.19, -1.7)
+  watchtower(props, -8.19, 1.7)
+  tent(props, 7.96, -1.56)
+  tent(props, 7.96, 0)
+  tent(props, 7.96, 1.56)
+  fortress(props, -1)
+  fortress(props, 1)
   glints.clear()
   glints.add(ripples.mesh(false))
   scene.add(ground.mesh(false), water.mesh(false), props.mesh(), glints)
